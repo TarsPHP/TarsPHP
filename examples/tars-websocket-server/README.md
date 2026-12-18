@@ -227,3 +227,7 @@ php ../src/vendor/phptars/tars2php/src/tars2php.php ./tarsclient.proto.php
 14. 将打包好的代码,上传到tars平台,并进行发布
 
 15. 休息,休息一下
+
+## 统一编译器预览
+
+当前示例没有提供 tarsclient.proto.php 和客户端 IDL，使用前需准备两者。使用带 src/tarsc.php 的 Composer 包，指定 TARSC_EXECUTABLE 绝对路径后在 scripts 目录执行 `bash tars2php.sh`。见 [PHP 配置映射](../../README.zh.md)。

@@ -201,3 +201,7 @@ home-class指的是实现文件对应的namespace名称和类名
 14. 完成代码开发后,在src目录下执行 composer run-script deploy 会自动进行代码打包
 
 15. 将打包好的代码,上传到tars平台,并进行发布
+
+## 统一编译器预览
+
+使用带 src/tarsc.php 的 Composer 包，指定 TARSC_EXECUTABLE 绝对路径后在 scripts 目录执行 `bash tars2php.sh`。见 [PHP 配置映射](../../README.zh.md)。

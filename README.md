@@ -124,4 +124,16 @@ Compared with the default template tar.default, PHP adds tar.tarsphp.default, ma
 
 In the tar server module, three different HTTP, timer and TCP servers need to use different modules. Please be sure to add and modify new templates!!
 
-    
+## PHP compiler preview
+
+Check that the installed phptars/tars2php includes src/tarsc.php. Start at the tars-tcp-server example root with a verified absolute P5 host executable path. Running `bash tars2php.sh` from scripts also works.
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+cd tars
+php ../src/vendor/phptars/tars2php/src/tars2php.php ./tars.proto.php
+```
+
+- PHP loads trusted configuration files. Relative paths resolve from the working directory. tarsFiles accepts multiple .tars files. Under dstPath, appName/serverName/objName contains classes for structures and tars for input copies. namespacePrefix affects the PHP namespace only.
+- Set withServant to true for a server contract with protocol annotations and output references, or false for a Communicator and TUPAPIWrapper client. The HTTP example uses tarsclient.proto.php. Use separate destinations because both generate the same Servant.php name. Check for stale files after deleting or renaming IDLs. The new generator keeps unrelated files.
+- TARSC_BIN also accepts an absolute path. Unset both variables for the legacy path. Back up first as the old tool may clear its output subtree. Generation uses PHP CLI. Execution also requires phptars and runtime libraries. For incorrect negative values on Linux arm64 check char signedness. Tests used `-fsigned-char`. Despite the configuration filename, .proto files still use proto2php.php.

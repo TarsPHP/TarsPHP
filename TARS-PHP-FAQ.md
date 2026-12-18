@@ -37,3 +37,7 @@
 
 请务必安装phptars扩展
 如果使用server，请务必安装swoole扩展
+
+## 如何使用统一编译器生成 .tars 代码？
+
+使用带 src/tarsc.php 的 Composer 包，设置 TARSC_EXECUTABLE 后沿用现有脚本。见 [配置和回退](README.zh.md)。生成代码后仍需安装运行时和 phptars 扩展。.proto 文件继续使用 proto2php.php。

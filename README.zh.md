@@ -114,4 +114,16 @@ tars进行配置文件解析的模块
 
 在tars-server模块中,三个不同的http、timer、tcp server都需要使用不同的模块,请务必进行新的模板的添加和修改工作!!
 
-    
+## PHP 统一编译器预览
+
+先确认项目安装的 phptars/tars2php 包含 src/tarsc.php。以下为 tars-tcp-server 示例，从示例根目录执行，替换为校验过的 P5 宿主机程序绝对路径。也可在 scripts 目录继续运行 `bash tars2php.sh`。
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+cd tars
+php ../src/vendor/phptars/tars2php/src/tars2php.php ./tars.proto.php
+```
+
+- 配置由 PHP 加载，只使用可信配置。相对路径按执行目录解析。tarsFiles 可列出多份 .tars，dstPath 下按 appName/serverName/objName 建目录，classes 存放结构体，tars 存放输入副本。namespacePrefix 只加到 PHP 命名空间。
+- withServant 为 true 时生成服务接口，保留协议注解与引用输出参数。为 false 时生成使用 Communicator 和 TUPAPIWrapper 的客户端。HTTP 示例使用 tarsclient.proto.php。两端请使用独立目标目录，同名 Servant.php 会被覆盖。新工具不会清空整个目录，删除或重命名 IDL 后需检查残留文件。
+- 也可单独设置 TARSC_BIN。取消两个变量后恢复旧入口，旧工具可能清空目标子目录，请先备份。生成时需要 PHP CLI，实际调用还需要 phptars 扩展和对应运行库。Linux arm64 若负数解码异常，请检查扩展的 char 符号位，本轮使用 `-fsigned-char`。配置文件名中的 proto 不代表 Protobuf，.proto 文件仍由 proto2php.php 处理。
