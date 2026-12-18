@@ -21,9 +21,9 @@ jobs:
       matrix:
         include:
           - implementation: pure-php
-            extensions: zip, redis, swoole-4.8.13, :protobuf
+            extensions: zip, redis, :swoole, :protobuf
           - implementation: pecl
-            extensions: zip, redis, swoole-4.8.13, protobuf-4.33.6
+            extensions: zip, redis, :swoole, protobuf-4.33.6
     name: PHP 8.1 / ${{ matrix.implementation }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -35,6 +35,19 @@ jobs:
           extensions: ${{ matrix.extensions }}
           coverage: none
           tools: composer:v2
+      - name: Build Swoole 4.8.13 with legacy class aliases
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://codeload.github.com/swoole/swoole-src/tar.gz/48c8a40b5059d4793b31b7646f8e2b1483af14b2 -o swoole.tar.gz
+          mkdir swoole-src
+          tar -xzf swoole.tar.gz --strip-components=1 -C swoole-src
+          cd swoole-src
+          phpize
+          ./configure
+          make -j4
+          sudo make install
+          echo 'extension=swoole.so' | sudo tee "$(php --ini | sed -n 's|Scan for additional .ini files in: *||p')/30-swoole.ini"
+          php -r 'if (phpversion("swoole") !== "4.8.13" || !class_exists("swoole_table")) exit(1);'
       - name: Build PHP 8.1 compatible phptars
         working-directory: tars-extension
         run: |
