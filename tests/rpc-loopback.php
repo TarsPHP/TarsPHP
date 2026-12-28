@@ -1,12 +1,13 @@
 <?php
 // Use the checked-out client and server together with the freshly built extension.
 use Tars\client\RequestPacket;
-use Tars\client\ResponsePacket;
-use Tars\client\PushConnection;
+use Tars\client\CommunicatorConfig;
+use Tars\client\Communicator;
 use Tars\client\TUPAPIWrapper;
 use Tars\protocol\TARSProtocol;
 
-foreach (['Consts', 'Code', 'RequestPacket', 'ResponsePacket', 'PushConnection', 'TUPAPIWrapper'] as $file) {
+require __DIR__.'/../tars2php/tests/client/PHPTest/PHPServer/obj/TestTafServiceServant.php';
+foreach (['CommunicatorConfig', 'Communicator', 'Consts', 'Code', 'RequestPacket', 'ResponsePacket', 'PushConnection', 'TUPAPIWrapper'] as $file) {
     require __DIR__."/../tars-client/src/$file.php";
 }
 require __DIR__.'/../tars-server/src/Code.php';
@@ -36,6 +37,24 @@ if ($child === 0) {
     ];
     $peer = stream_socket_accept($listener, 5);
     stream_set_timeout($peer, 5);
+    // The generated proxy owns its own connection.
+    $header = readBytes($peer, 4);
+    $packet = $protocol->unpackReq($header.readBytes($peer, unpack('N', $header)[1] - 4));
+    checkRpc($packet['sFuncName'] === 'sayHelloWorld' && $packet['sServantName'] === 'PHPTest.PHPServer.obj',
+        'Generated proxy targeted the wrong method');
+    $hello = [
+        'inParams' => [['name' => 'name', 'type' => 'string', 'tag' => 1]],
+        'outParams' => [['name' => 'outGreetings', 'type' => 'string', 'tag' => 2]],
+        'return' => ['type' => 'void'],
+    ];
+    $args = $protocol->convertToArgs($hello, $packet);
+    $args[1] = 'hello '.$args[0];
+    $reply = $protocol->packRsp($hello, $packet, $args, null);
+    checkRpc(fwrite($peer, $reply) === strlen($reply), 'Short generated reply');
+    fclose($peer);
+
+    $peer = stream_socket_accept($listener, 5);
+    stream_set_timeout($peer, 5);
     for ($i = 1; $i <= 4; ++$i) {
         $header = readBytes($peer, 4);
         $packet = $protocol->unpackReq($header.readBytes($peer, unpack('N', $header)[1] - 4));
@@ -52,8 +71,17 @@ if ($child === 0) {
     exit(0);
 }
 fclose($listener);
-$connection = new PushConnection(function () { throw new LogicException('Unexpected push'); });
+$config = new CommunicatorConfig();
+$config->setRouteInfo([['sIp' => '127.0.0.1', 'iPort' => $port, 'bTcp' => 1]]);
 try {
+    $client = new ClientServer\servant\PHPTest\PHPServer\obj\TestTafServiceServant($config);
+    $client->sayHelloWorld('开发者', $greeting);
+    checkRpc($greeting === 'hello 开发者', 'Bad generated output parameter');
+
+    $config->setServantName('Demo.Hello.Obj');
+    $connection = new Communicator($config);
+    $messages = [];
+    $connection->setPushCallback(function ($data) use (&$messages) { $messages[] = $data; });
     foreach ([1 => '', 2 => "中文\0data", 3 => null, 4 => 'after error'] as $id => $value) {
         $request = new RequestPacket();
         $request->_iVersion = 1;
@@ -61,11 +89,8 @@ try {
         $request->_servantName = 'Demo.Hello.Obj';
         $request->_funcName = $value === null ? 'unknown' : 'echo';
         $request->_encodeBufs = [TUPAPIWrapper::putString('text', 1, $value ?? '', 1)];
-        $response = new ResponsePacket();
-        $response->iVersion = 1;
-        $response->_responseBuf = $connection->invoke('127.0.0.1', $port, $request->encode(), $id, 4);
         try {
-            $buffer = $response->decode();
+            $buffer = $connection->invoke($request, 4000);
         } catch (Exception $error) {
             if ($value === null && $error->getCode() === -3) continue;
             throw $error;
@@ -74,6 +99,7 @@ try {
         checkRpc(TUPAPI::getInt32(0, $buffer, true, 1) === strlen($value), 'Bad return');
         checkRpc(TUPAPIWrapper::getString('echo', 2, $buffer, 1) === $value, 'Bad output');
     }
+    checkRpc($messages === [], 'Unexpected push');
 } finally {
     unset($connection);
     pcntl_waitpid($child, $status);
