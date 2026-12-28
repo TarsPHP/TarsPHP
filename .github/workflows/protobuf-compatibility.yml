@@ -56,6 +56,8 @@ jobs:
           make -j2
           sudo make install
           echo 'extension=phptars.so' | sudo tee "$(php --ini | sed -n 's|Scan for additional .ini files in: *||p')/99-phptars.ini"
+      - name: Exercise client and server over loopback TCP
+        run: php tests/rpc-loopback.php
       - name: Check protobuf implementation
         env:
           IMPLEMENTATION: ${{ matrix.implementation }}
